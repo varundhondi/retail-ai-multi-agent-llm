@@ -1,0 +1,46 @@
+"""FastAPI router for dataset file uploads."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
+
+from analytics.upload_service import UploadService
+from app.schemas.upload_models import UploadResponse
+
+router = APIRouter(tags=["upload"])
+
+
+def get_upload_service() -> UploadService:
+    """Create and return an UploadService dependency."""
+    return UploadService()
+
+
+@router.post(
+    "/upload",
+    summary="Upload a dataset file",
+    description="Upload a CSV or Excel file for downstream processing.",
+    response_description="Upload result metadata",
+    status_code=status.HTTP_201_CREATED,
+    response_model=UploadResponse,
+)
+async def upload_file(
+    file: UploadFile = File(...),
+    service: UploadService = Depends(get_upload_service),
+) -> UploadResponse:
+    """Upload and persist a dataset file.
+
+    The route performs only transport-level work and delegates business logic
+    to the upload service.
+    """
+    try:
+        file_bytes = await file.read()
+        result = service.process_upload(file.filename or "", file_bytes, mime_type=file.content_type)
+        return UploadResponse(success=True, message="Upload completed successfully", data=result)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    except OSError as exc:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(exc)) from exc
+    finally:
+        await file.close()

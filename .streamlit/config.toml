@@ -1,0 +1,14 @@
+[server]
+maxUploadSize = 500
+address = "127.0.0.1"
+port = 8501
+
+[client]
+showSidebarNavigation = false
+
+[theme]
+primaryColor = "#00E5FF"
+backgroundColor = "#0E1117"
+secondaryBackgroundColor = "#161B22"
+textColor = "#F3F4F6"
+font = "sans serif"
